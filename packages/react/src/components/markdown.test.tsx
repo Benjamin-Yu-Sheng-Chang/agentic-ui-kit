@@ -1,4 +1,4 @@
-import { act, render } from "@testing-library/react";
+import { act, fireEvent, render } from "@testing-library/react";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { Markdown, MarkdownLinksProvider } from "./markdown";
 
@@ -156,4 +156,20 @@ it("lets renderImage draw every image, including raw html ones", () => {
   );
   expect([...container.querySelectorAll("b")].map((b) => b.textContent)).toEqual(["one", "two"]);
   expect(container.querySelector("img")).toBeNull();
+});
+
+it("puts a copy button after paths and links, not after other inline code", async () => {
+  const writeText = vi.fn().mockResolvedValue(undefined);
+  vi.stubGlobal("navigator", { ...navigator, clipboard: { writeText } });
+  const path = "/Users/ben/project/horse_racing/rounds.png";
+  const { container } = render(
+    <Markdown>{`Saved at \`${path}\`; run \`pnpm test\`; see [the docs](https://example.com/docs) or [\`./notes.md\`](./notes.md).`}</Markdown>,
+  );
+  const copies = [...container.querySelectorAll("[data-chat-copyable]")];
+  expect(copies.map((c) => c.textContent?.trim())).toEqual([path, "the docs", "./notes.md"]);
+  await act(async () => fireEvent.click(copies[0]!.querySelector("button")!));
+  expect(writeText).toHaveBeenCalledWith(path);
+  await act(async () => fireEvent.click(copies[1]!.querySelector("button")!));
+  expect(writeText).toHaveBeenCalledWith("https://example.com/docs");
+  vi.unstubAllGlobals();
 });

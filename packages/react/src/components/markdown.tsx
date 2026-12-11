@@ -3,6 +3,7 @@ import { clsx } from "clsx";
 import { Children, createContext, type ComponentProps, type ComponentType, isValidElement, memo, useContext, useMemo, useState, type ReactNode } from "react";
 import { defaultComponents, defaultRehypePlugins, Streamdown, type Components } from "streamdown";
 import { CodeBlock } from "../primitives/code-block";
+import { Copyable, isCopyablePath } from "./copyable";
 import { useChatExtensions } from "./extensions";
 import { useSmoothText } from "../hooks/smooth-text";
 import { rehypeWordFade } from "./word-fade";
@@ -55,7 +56,11 @@ function Code({ node, className, children }: { node?: unknown; className?: strin
   const { codeBlocks } = useChatExtensions();
   const block = useContext(BlockContext);
   const multiline = hast?.position && hast.position.start.line !== hast.position.end.line;
-  if (!language && !multiline) return <code data-chat-inline-code>{children}</code>;
+  if (!language && !multiline) {
+    const code = <code data-chat-inline-code>{children}</code>;
+    const text = textOf(hast);
+    return isCopyablePath(text) ? <Copyable text={text.trim()}>{code}</Copyable> : code;
+  }
   const code = textOf(hast).replace(/\n$/, "");
   // The block's start line stays put while it streams, so it keys the block's state.
   const Custom = block && language && Object.hasOwn(codeBlocks ?? {}, language) ? codeBlocks![language] : undefined;
@@ -233,12 +238,12 @@ const MarkdownBody = memo(function MarkdownBody({
         if (imageAllowed(src, imageOrigins)) return <img src={src} alt={alt ?? ""} loading="lazy" referrerPolicy="no-referrer" className="max-w-full rounded-chat-md" />;
         return <ImageLink src={src} alt={alt ?? ""} />;
       },
-      ...(renderLink && {
-        a: ({ href, children }: { href?: string | undefined; children?: ReactNode }) => {
-          const custom = href ? renderLink({ href, children }) : undefined;
-          return custom !== undefined ? <>{custom}</> : <a href={href} target="_blank" rel="noopener noreferrer">{children}</a>;
-        },
-      }),
+      a: ({ href, children }: { href?: string | undefined; children?: ReactNode }) => {
+        const custom = href && renderLink ? renderLink({ href, children }) : undefined;
+        if (custom !== undefined) return <>{custom}</>;
+        const link = <a href={href} target="_blank" rel="noopener noreferrer">{children}</a>;
+        return href && !href.startsWith("#") ? <Copyable text={href}>{link}</Copyable> : link;
+      },
       ...(renderLinkList && {
         ul: (props: ListProps) => listOf(false, props, renderLinkList),
         ol: (props: ListProps) => listOf(true, props, renderLinkList),

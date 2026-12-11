@@ -276,6 +276,24 @@
     border-radius: 5px;
     padding: 0.12em 0.35em;
   }
+  /*
+   * The copy button after a path or link floats at its static position (right after the text, on the last
+   * line it wraps to) so revealing it on hover never reflows the paragraph.
+   */
+  .chat-markdown [data-chat-copyable] { position: relative; }
+  .chat-markdown .chat-inline-copy {
+    position: absolute;
+    margin-left: 0.15em;
+    margin-top: 0.2em;
+    background: var(--chat-bg);
+    opacity: 0;
+    transition: opacity 120ms;
+  }
+  .chat-markdown [data-chat-copyable]:is(:hover, :focus-within) .chat-inline-copy { opacity: 1; }
+  @media (hover: none) {
+    .chat-markdown [data-chat-copyable] { margin-right: 1.5em; }
+    .chat-markdown .chat-inline-copy { opacity: 1; }
+  }
   .chat-markdown [data-streamdown="table-wrapper"] {
     overflow-x: auto;
     margin-block: 1em;
